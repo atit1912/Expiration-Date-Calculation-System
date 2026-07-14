@@ -44,7 +44,7 @@
   header{
     background:linear-gradient(135deg, var(--navy-deep) 0%, var(--navy-ink) 100%);
     color:#fff;
-    padding:28px 20px 60px;
+    padding:34px 20px 44px;
     position:relative;
     overflow:hidden;
   }
@@ -73,14 +73,14 @@
     letter-spacing:-0.01em;
   }
   header p{
-    margin:0;
+    margin:8px 0 0;
     color:rgba(255,255,255,0.68);
     font-size:15px;
-    max-width:560px;
-    line-height:1.6;
+    max-width:660px;
+    line-height:1.65;
   }
 
-  .wrap{max-width:1040px; margin:-34px auto 60px; padding:0 20px;}
+  .wrap{max-width:1040px; margin:-18px auto 60px; padding:0 20px;}
 
   .grid{
     display:grid;
@@ -153,6 +153,43 @@
   .manual-expiry-field label{color:#8A5A0C;}
   .manual-expiry-field input{border-color:var(--amber); background:var(--amber-soft);}
   .manual-expiry-field input:focus{border-color:var(--amber); box-shadow:0 0 0 3px rgba(242,169,59,0.28);}
+
+  /* ---- Smart date input ---- */
+  .smart-date{position:relative; display:flex; align-items:stretch; gap:8px;}
+  .smart-date input[type="text"]{flex:1; font-family:'IBM Plex Mono', monospace; letter-spacing:.04em;}
+  .cal-btn{
+    flex:0 0 auto;
+    width:46px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:#FDFCFA;
+    font-size:17px;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .cal-btn:hover{border-color:var(--teal); background:var(--teal-soft);}
+  .hidden-picker{
+    position:absolute;
+    right:0; bottom:0;
+    width:46px; height:100%;
+    opacity:0;
+    pointer-events:none;
+  }
+  .date-hint{
+    min-height:20px;
+    margin-top:6px;
+    font-size:12.5px;
+    font-family:'Sarabun', sans-serif;
+  }
+  .date-hint .era-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px;
+    border-radius:14px;
+    font-weight:600;
+  }
+  .date-hint .era-chip.ce{background:var(--teal-soft); color:#037680;}
+  .date-hint .era-chip.be{background:#E9E4F5; color:#5B3E96;}
+  .date-hint .era-chip.err{background:var(--red-soft); color:var(--red);}
 
   .manual-toggle{
     display:flex; align-items:center; gap:8px;
@@ -354,10 +391,10 @@
 
   /* ---- Mobile tuning ---- */
   @media (max-width: 640px){
-    header{padding:22px 16px 46px;}
+    header{padding:26px 16px 36px;}
     h1{font-size:22px;}
     header p{font-size:13.5px;}
-    .wrap{margin-top:-26px; padding:0 14px;}
+    .wrap{margin-top:-14px; padding:0 14px;}
     .grid{gap:14px;}
     .panel{padding:20px 18px; border-radius:14px;}
     select, input[type="date"], input[type="number"]{font-size:16px; padding:12px 13px;} /* 16px avoids iOS zoom */
@@ -379,7 +416,7 @@
   <div class="header-inner">
     <div class="eyebrow"><span class="dot"></span>MSBRC2 · SHE&amp;En</div>
     <h1>เครื่องคำนวณวันหมดอายุ</h1>
-    <p>สารเคมีและเวชภัณฑ์ในคลัง — กรอกวันที่ผลิต ระบบคำนวณวันหมดอายุเป็น พ.ศ. ให้ทันที ไม่ต้องคำนวณเอง</p>
+    <p>สารเคมีและเวชภัณฑ์ในคลัง — พิมพ์วันที่เป็น ค.ศ. หรือ พ.ศ. ก็ได้ ระบบตรวจจับและแปลงให้เอง แสดงวันหมดอายุเป็น พ.ศ. ทันที</p>
   </div>
 </header>
 
@@ -407,13 +444,23 @@
       </div>
 
       <div class="field">
-        <label for="prodDate">วันที่ผลิต</label>
-        <input type="date" id="prodDate">
+        <label for="prodDateText">วันที่ผลิต — พิมพ์ วว/ดด/ปปปป (ใส่ปีเป็น ค.ศ. หรือ พ.ศ. ก็ได้ ระบบแปลงให้เอง)</label>
+        <div class="smart-date">
+          <input type="text" id="prodDateText" inputmode="numeric" placeholder="เช่น 15/03/2024 หรือ 15/03/2567" autocomplete="off">
+          <button type="button" class="cal-btn" id="prodDateCalBtn" title="เปิดปฏิทิน">📅</button>
+          <input type="date" id="prodDatePicker" class="hidden-picker" tabindex="-1">
+        </div>
+        <div class="date-hint" id="prodDateHint"></div>
       </div>
 
       <div class="field manual-expiry-field" id="manualExpiryField" style="display:none;">
-        <label for="manualExpiryDate">วันหมดอายุ (ระบุเอง — รายการนี้ไม่มีการกำหนดอายุเพิ่มจากวันผลิต)</label>
-        <input type="date" id="manualExpiryDate">
+        <label for="manualExpiryText">วันหมดอายุ (ระบุเอง — รายการนี้ไม่มีการกำหนดอายุเพิ่มจากวันผลิต)</label>
+        <div class="smart-date">
+          <input type="text" id="manualExpiryText" inputmode="numeric" placeholder="เช่น 31/12/2026 หรือ 31/12/2569" autocomplete="off">
+          <button type="button" class="cal-btn" id="manualExpiryCalBtn" title="เปิดปฏิทิน">📅</button>
+          <input type="date" id="manualExpiryPicker" class="hidden-picker" tabindex="-1">
+        </div>
+        <div class="date-hint" id="manualExpiryHint"></div>
       </div>
 
       <button class="primary" id="addBtn" disabled>+ เพิ่มลงรายการคำนวณ</button>
@@ -506,9 +553,7 @@ const yearsBadge = document.getElementById('yearsBadge');
 const manualToggle = document.getElementById('manualToggle');
 const manualYearsField = document.getElementById('manualYearsField');
 const manualYears = document.getElementById('manualYears');
-const prodDate = document.getElementById('prodDate');
 const manualExpiryField = document.getElementById('manualExpiryField');
-const manualExpiryDate = document.getElementById('manualExpiryDate');
 const addBtn = document.getElementById('addBtn');
 const addBtnMobile = document.getElementById('addBtnMobile');
 document.body.classList.add('has-sticky-cta');
@@ -520,6 +565,94 @@ const tagChipWrap = document.getElementById('tagChipWrap');
 const historyBody = document.getElementById('historyBody');
 const exportBtn = document.getElementById('exportBtn');
 const clearBtn = document.getElementById('clearBtn');
+
+/* ---- Smart date field: auto-detects CE vs BE year ----
+   Rule: year >= 2400 → Buddhist Era (พ.ศ.) → subtract 543
+         year 1900–2199 → Common Era (ค.ศ.)
+         2-digit year → assumed 20xx CE                      */
+class SmartDateField {
+  constructor(textId, pickerId, calBtnId, hintId){
+    this.text = document.getElementById(textId);
+    this.picker = document.getElementById(pickerId);
+    this.calBtn = document.getElementById(calBtnId);
+    this.hint = document.getElementById(hintId);
+    this.date = null; // parsed JS Date (CE internally)
+    this.onChange = null;
+
+    this.text.addEventListener('input', () => { this.autoFormat(); this.parse(); });
+    this.calBtn.addEventListener('click', () => {
+      if(this.picker.showPicker) this.picker.showPicker();
+      else this.picker.click();
+    });
+    this.picker.addEventListener('change', () => {
+      if(!this.picker.value) return;
+      const d = new Date(this.picker.value + 'T00:00:00');
+      // fill text box in CE, then parse normally so hint shows
+      this.text.value = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+      this.parse();
+    });
+  }
+
+  autoFormat(){
+    // keep only digits, auto-insert slashes: dd/mm/yyyy
+    let digits = this.text.value.replace(/\D/g,'').slice(0,8);
+    let out = digits;
+    if(digits.length > 4) out = digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4);
+    else if(digits.length > 2) out = digits.slice(0,2)+'/'+digits.slice(2);
+    this.text.value = out;
+  }
+
+  parse(){
+    const v = this.text.value.trim();
+    this.date = null;
+    if(!v){
+      this.hint.innerHTML = '';
+      if(this.onChange) this.onChange();
+      return;
+    }
+    const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    if(!m){
+      this.hint.innerHTML = '<span class="era-chip err">รูปแบบยังไม่ครบ — พิมพ์ วว/ดด/ปปปป</span>';
+      if(this.onChange) this.onChange();
+      return;
+    }
+    const dd = parseInt(m[1],10), mm = parseInt(m[2],10);
+    let yy = parseInt(m[3],10);
+    let era;
+    if(m[3].length <= 2){ yy += 2000; era = 'ce'; }
+    else if(yy >= 2400){ era = 'be'; yy -= 543; }
+    else if(yy >= 1900 && yy < 2200){ era = 'ce'; }
+    else {
+      this.hint.innerHTML = '<span class="era-chip err">ปีไม่อยู่ในช่วงที่รองรับ</span>';
+      if(this.onChange) this.onChange();
+      return;
+    }
+    const d = new Date(yy, mm-1, dd);
+    if(d.getFullYear() !== yy || d.getMonth() !== mm-1 || d.getDate() !== dd){
+      this.hint.innerHTML = '<span class="era-chip err">วันที่ไม่ถูกต้อง — ตรวจสอบวัน/เดือนอีกครั้ง</span>';
+      if(this.onChange) this.onChange();
+      return;
+    }
+    this.date = d;
+    const beYear = yy + 543;
+    if(era === 'be'){
+      this.hint.innerHTML = `<span class="era-chip be">อ่านเป็น พ.ศ. ${beYear} (= ค.ศ. ${yy})</span>`;
+    } else {
+      this.hint.innerHTML = `<span class="era-chip ce">อ่านเป็น ค.ศ. ${yy} → พ.ศ. ${beYear}</span>`;
+    }
+    if(this.onChange) this.onChange();
+  }
+
+  clear(){
+    this.text.value = '';
+    this.picker.value = '';
+    this.date = null;
+    this.hint.innerHTML = '';
+  }
+}
+
+const prodField = new SmartDateField('prodDateText','prodDatePicker','prodDateCalBtn','prodDateHint');
+const expiryField = new SmartDateField('manualExpiryText','manualExpiryPicker','manualExpiryCalBtn','manualExpiryHint');
 
 ITEMS.forEach((it, i) => {
   const opt = document.createElement('option');
@@ -579,13 +712,11 @@ function statusFor(expiryDate){
 function getExpiryDate(){
   const years = currentYears();
   if(years === 0){
-    // No defined shelf-life extension — user must type the real expiry date themselves.
-    if(!manualExpiryDate.value) return null;
-    return new Date(manualExpiryDate.value + 'T00:00:00');
+    // No defined shelf-life extension — user types the real expiry date themselves.
+    return expiryField.date;
   }
-  if(!prodDate.value) return null;
-  const pd = new Date(prodDate.value + 'T00:00:00');
-  return addYearsToDate(pd, years);
+  if(!prodField.date) return null;
+  return addYearsToDate(prodField.date, years);
 }
 
 function updateTag(){
@@ -639,8 +770,8 @@ function renderHistory(){
 
 itemSelect.addEventListener('change', updateTag);
 manualYears.addEventListener('input', updateTag);
-prodDate.addEventListener('input', updateTag);
-manualExpiryDate.addEventListener('input', updateTag);
+prodField.onChange = updateTag;
+expiryField.onChange = updateTag;
 manualToggle.addEventListener('change', () => {
   manualYearsField.style.display = manualToggle.checked ? 'block' : 'none';
   updateTag();
@@ -653,7 +784,7 @@ function addToHistory(){
   const st = statusFor(expiry);
   history.unshift({
     name: currentItemName(),
-    prodDisplay: prodDate.value ? formatBE(new Date(prodDate.value + 'T00:00:00')) : '—',
+    prodDisplay: prodField.date ? formatBE(prodField.date) : '—',
     years: years,
     expiryDisplay: formatBE(expiry) + (years === 0 ? ' (ระบุเอง)' : ''),
     statusKey: st.key,
