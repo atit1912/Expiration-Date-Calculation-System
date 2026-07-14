@@ -150,6 +150,10 @@
     border-radius:20px;
     margin-top:8px;
   }
+  .manual-expiry-field label{color:#8A5A0C;}
+  .manual-expiry-field input{border-color:var(--amber); background:var(--amber-soft);}
+  .manual-expiry-field input:focus{border-color:var(--amber); box-shadow:0 0 0 3px rgba(242,169,59,0.28);}
+
   .manual-toggle{
     display:flex; align-items:center; gap:8px;
     font-size:13px; color:var(--ink-soft);
@@ -407,6 +411,11 @@
         <input type="date" id="prodDate">
       </div>
 
+      <div class="field manual-expiry-field" id="manualExpiryField" style="display:none;">
+        <label for="manualExpiryDate">วันหมดอายุ (ระบุเอง — รายการนี้ไม่มีการกำหนดอายุเพิ่มจากวันผลิต)</label>
+        <input type="date" id="manualExpiryDate">
+      </div>
+
       <button class="primary" id="addBtn" disabled>+ เพิ่มลงรายการคำนวณ</button>
     </div>
 
@@ -423,7 +432,7 @@
           <div id="tagChipWrap"></div>
         </div>
       </div>
-      <div class="empty-hint">กรอกวันที่ผลิตด้านซ้าย ป้ายจะอัปเดตทันที และกด "เพิ่มลงรายการคำนวณ" เพื่อเก็บผลลัพธ์ไว้ในตารางด้านล่าง</div>
+      <div class="empty-hint">กรอกวันที่ผลิตด้านซ้าย ป้ายจะอัปเดตทันที — รายการที่ไม่มีการกำหนดอายุเพิ่ม (0 ปี) ระบบจะให้กรอกวันหมดอายุเอง แล้วกด "เพิ่มลงรายการคำนวณ" เพื่อเก็บผลลัพธ์ไว้ในตารางด้านล่าง</div>
     </div>
 
   </div>
@@ -498,6 +507,8 @@ const manualToggle = document.getElementById('manualToggle');
 const manualYearsField = document.getElementById('manualYearsField');
 const manualYears = document.getElementById('manualYears');
 const prodDate = document.getElementById('prodDate');
+const manualExpiryField = document.getElementById('manualExpiryField');
+const manualExpiryDate = document.getElementById('manualExpiryDate');
 const addBtn = document.getElementById('addBtn');
 const addBtnMobile = document.getElementById('addBtnMobile');
 document.body.classList.add('has-sticky-cta');
@@ -556,10 +567,7 @@ function formatBELong(date){
   return `${dd} ${mon} ${yyyy}`;
 }
 
-function statusFor(years, expiryDate){
-  if(years === 0){
-    return {key:'none', label:'ไม่มีการกำหนดอายุเพิ่ม'};
-  }
+function statusFor(expiryDate){
   const today = new Date();
   today.setHours(0,0,0,0);
   const diffDays = Math.round((expiryDate - today) / 86400000);
@@ -568,28 +576,41 @@ function statusFor(years, expiryDate){
   return {key:'ok', label:`ปกติ (เหลือ ${diffDays} วัน)`};
 }
 
+function getExpiryDate(){
+  const years = currentYears();
+  if(years === 0){
+    // No defined shelf-life extension — user must type the real expiry date themselves.
+    if(!manualExpiryDate.value) return null;
+    return new Date(manualExpiryDate.value + 'T00:00:00');
+  }
+  if(!prodDate.value) return null;
+  const pd = new Date(prodDate.value + 'T00:00:00');
+  return addYearsToDate(pd, years);
+}
+
 function updateTag(){
   const years = currentYears();
   yearsBadge.textContent = `อายุ +${years} ปีจากวันผลิต`;
   tagItemName.textContent = currentItemName();
+  manualExpiryField.style.display = (years === 0) ? 'block' : 'none';
 
-  if(!prodDate.value){
+  const expiry = getExpiryDate();
+
+  if(!expiry){
     hangtag.classList.remove('filled');
     tagBeDate.textContent = '--/--/----';
-    tagSub.textContent = 'รอข้อมูลวันที่ผลิต';
+    tagSub.textContent = (years === 0) ? 'รอข้อมูลวันหมดอายุ (กรอกเอง)' : 'รอข้อมูลวันที่ผลิต';
     tagChipWrap.innerHTML = '';
     addBtn.disabled = true;
     addBtnMobile.disabled = true;
     return;
   }
 
-  const pd = new Date(prodDate.value + 'T00:00:00');
-  const expiry = addYearsToDate(pd, years);
   hangtag.classList.add('filled');
   tagBeDate.textContent = formatBE(expiry);
-  tagSub.textContent = formatBELong(expiry);
+  tagSub.textContent = formatBELong(expiry) + (years === 0 ? ' · ระบุเอง' : '');
 
-  const st = statusFor(years, expiry);
+  const st = statusFor(expiry);
   tagChipWrap.innerHTML = `<div class="status-chip ${st.key}"><span class="dotc"></span>${st.label}</div>`;
   addBtn.disabled = false;
   addBtnMobile.disabled = false;
@@ -619,22 +640,22 @@ function renderHistory(){
 itemSelect.addEventListener('change', updateTag);
 manualYears.addEventListener('input', updateTag);
 prodDate.addEventListener('input', updateTag);
+manualExpiryDate.addEventListener('input', updateTag);
 manualToggle.addEventListener('change', () => {
   manualYearsField.style.display = manualToggle.checked ? 'block' : 'none';
   updateTag();
 });
 
 function addToHistory(){
-  if(!prodDate.value) return;
+  const expiry = getExpiryDate();
+  if(!expiry) return;
   const years = currentYears();
-  const pd = new Date(prodDate.value + 'T00:00:00');
-  const expiry = addYearsToDate(pd, years);
-  const st = statusFor(years, expiry);
+  const st = statusFor(expiry);
   history.unshift({
     name: currentItemName(),
-    prodDisplay: formatBE(pd),
+    prodDisplay: prodDate.value ? formatBE(new Date(prodDate.value + 'T00:00:00')) : '—',
     years: years,
-    expiryDisplay: formatBE(expiry),
+    expiryDisplay: formatBE(expiry) + (years === 0 ? ' (ระบุเอง)' : ''),
     statusKey: st.key,
     statusLabel: st.label,
   });
